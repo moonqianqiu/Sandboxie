@@ -17,7 +17,7 @@
 - 服务端门控：UserServer.cpp（opt_enc）、dns_filter.c（opt_net）、net.c 不再用 CertInfo 门控功能。
 - Plus UI：SandMan.vcxproj / SandMan.qc.pro / SandMan-Qt6.qc.pro 定义 LICENSE_FREE + NO_INSTALLER_UPDATE；OnlineUpdater.cpp 各入口由 #ifdef NO_INSTALLER_UPDATE 守卫；SandMan.cpp 的 CheckForUpdates() 与 sbie://、SettingsWindow.cpp 的 CertRefreshRequired()、SupportDialog.cpp 的 UpdateCert 均禁用。不伪造 g_CertInfo.active。
 - Classic UI：Updater.cpp / MyFrame.cpp / AboutDialog.cpp 禁用在线更新与证书下载。
-- 打包 / CI：Sandboxie-Plus.iss、SandboxieVS.nsi、copy_build.cmd 注释掉 UpdUtil。main.yml 已还原为上游原样（不再有本地改动，合并时不需要动它）；fork 自己的手动构建放在 .github/workflows/ci-x.yml（workflow_dispatch、x64、含 Verify local bypass patches，并在同一 workflow 的 Package_x64 job 里用 Inno Setup 无签名打出 exe）。
+- 打包 / CI：Sandboxie-Plus.iss、SandboxieVS.nsi、copy_build.cmd 注释掉 UpdUtil。main.yml 已还原为上游原样（不再有本地改动，合并时不需要动它）；fork 自己的手动构建放在 .github/workflows/ci-x.yml（workflow_dispatch、x64、含 Verify local bypass patches，并在同一 workflow 的 Package_x64 job 里用 Inno Setup 无签名打出 exe）。iss 需要的 imdisk_files.cab / imdisk_install.bat 上游不跟踪、只在发布时手工提供，本 fork 已把这两个文件（取自官方 v1.19.1 安装包）纳入仓库，并把 .bat 标为 -text 保持字节不变。
 - MCP（1.19.1 新增）：Mcp/McpTools.cpp 的 CallVersion() 不再输出 Data["certificate"] 和 if (!g_CertInfo.active) 证书描述，文件内 g_CertInfo 引用为 0；保留 SettingsWindow.h 的 include（本机不能构建验证，避免引入间接头文件依赖风险）。
 - 上游附带的新二进制：SbieMcp.exe（SandboxiePlus/SbieMcp，stdio 转 SandMan MCP 命名管道）由上游 qmake_plus.cmd 构建、copy_build.cmd 拷贝，iss 的 Release\** 通配符会自动打包。已确认它只用 QLocalSocket + QProcess，无 socket/HTTP 也无任何证书引用，故不排除、不改。
 
