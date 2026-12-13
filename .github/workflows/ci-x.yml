@@ -1,4 +1,4 @@
-name: Fork CI (x64)
+name: CI X
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ env:
 
 jobs:
 
-  Build_x64_Qt6_Fork:
+  Build_x64:
     runs-on: windows-2022
     timeout-minutes: 45
     permissions:
@@ -167,7 +167,7 @@ jobs:
   # minutes. The installer is unsigned: there is no code signing certificate
   # in this fork, so the SignTool directive is neutralised for this build.
   Package_x64:
-    needs: Build_x64_Qt6_Fork
+    needs: Build_x64
     runs-on: windows-2022
     timeout-minutes: 15
     permissions:
