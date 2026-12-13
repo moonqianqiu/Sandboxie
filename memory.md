@@ -32,7 +32,7 @@
 
 1. git fetch upstream，确认 merge-base；git merge --no-ff upstream/master。
 2. 冲突高发处：.gitignore 末尾（本地加 .zcode/.vscode，上游加 docs pack 3 行）、以及本地改过的工程/打包文件（SandMan.vcxproj、*.qc.pro、iss、nsi、copy_build.cmd）—— 两段全保留，统一 LF。main.yml 已无本地改动，不必再处理。
-3. 自动合并但必须人工复核的文件：SandMan.cpp、Windows/SettingsWindow.cpp，以及本轮新增的重叠项 copy_build.cmd / README.md —— 确认宏定义、#ifdef 守卫没被上游覆盖，且上游新增代码没有重新调用 CheckForUpdates / UpdateCert / SetCertificate / InitCertSlot（main.yml 与 ci-x.yml 里也别让上游合回自检步骤以外的改动）。先 git merge-tree --write-tree HEAD upstream/master 预演冲突，再跑自检比较省事。
+3. 自动合并但必须人工复核的文件：SandMan.cpp、Windows/SettingsWindow.cpp，以及本轮新增的重叠项 copy_build.cmd / README.md —— 确认宏定义、#ifdef 守卫没被上游覆盖，且上游新增代码没有重新调用 CheckForUpdates / UpdateCert / SetCertificate / InitCertSlot；ci-x.yml 保持只做手动 x64 构建 + 自检 + 出包，不要被上游改动带偏。先 git merge-tree --write-tree HEAD upstream/master 预演冲突，再跑自检比较省事。
 4. 跑自检 + git diff --check；提交信息用英文；一个 PR 一个逻辑变更。
 5. push 需要凭据：本机 credential.helper 未配置，用 git -c credential.helper=wincred push origin master（凭据在 Windows 凭据管理器）。
 
@@ -46,7 +46,7 @@
 
 - 1.19.1 引入的 MCP / HttpServer 会在 SandMan 内开本地 HTTP 监听；Sandboxie/core/drv/ipc.c 有内核改动 —— 已接受，但升级时要重看。
 - Installer/build_docs_pack.cmd --force 会联网拉文档。
-- CI：main.yml 已是上游原样，push/pull_request 会触发上游 x64 + ARM64 全量构建，不含本地补丁自检；fork 自己的构建与出包只在 .github/workflows/ci-x.yml 手动触发。winget.yml 的整段 on:、codeql.yml 的 push/pull_request/schedule 仍是注释，合并上游时别让它们被合回来。
+- CI：main.yml 是上游原样，但已在 GitHub 仓库设置里禁用（该状态不在 git 里），push 不会触发它；fork 自己的构建与出包只在 .github/workflows/ci-x.yml 手动触发。若重新启用、或上游把该文件删了重建，push 会重新跑 x64 + ARM64 全量构建，且不含本地补丁自检。winget.yml 的整段 on:、codeql.yml 的 push/pull_request/schedule 仍是注释，合并上游时别让它们被合回来。
 - SandMan/main.cpp 在 Qt >= 6.8 下 include <QtCore/private/qcoreapplication_p.h>（自 buildVariables.cmd 的 6.8.4/6.8.3 起这段必然编译）；自制 Qt 带 private headers，已由 CI 构建确认，升级 Qt 后重看。
 - verify.c 已被本 fork 精简：上游若再修证书解析（如 ID-46 的 Certificate.dat b64 溢出），冲突处保留精简版、只吸收四个 BCrypt 原语的修复，整段证书解析不要合回来。
 - lupdate 会让 24 个 .ts 翻译文件产生巨大 diff，按上游版本接受即可，不必逐行审。
