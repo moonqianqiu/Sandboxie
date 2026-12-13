@@ -161,3 +161,81 @@ jobs:
           path: |
             Installer/SbiePlus_x64/*
           retention-days: 60
+
+  # Reuses the artifact from the build job instead of compiling again, so a
+  # manual run produces both the portable zip and the installer for ~2 extra
+  # minutes. The installer is unsigned: there is no code signing certificate
+  # in this fork, so the SignTool directive is neutralised for this build.
+  Package_x64:
+    needs: Build_x64_Qt6_Fork
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download Sandboxie x64 build
+        uses: actions/download-artifact@v4
+        with:
+          name: Sandboxie_x64
+          path: Installer/Release/SbiePlus_x64
+
+      - name: Download installer assets
+        uses: actions/download-artifact@v4
+        with:
+          name: Assets
+          path: Installer/Assets
+
+      - name: Stage offline documentation
+        shell: pwsh
+        run: |
+          if (Test-Path "Installer/Assets/docs.7z") {
+            Copy-Item "Installer/Assets/docs.7z" "Installer/Release/SbiePlus_x64/docs.7z"
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Read product version
+        shell: pwsh
+        run: |
+          $h = Get-Content "SandboxiePlus/version.h" -Raw
+          function Get-Part([string]$Name) {
+            $m = [regex]::Match($h, "#define\s+VERSION_$Name\s+(\d+)")
+            if (-not $m.Success) { throw "VERSION_$Name not found in version.h" }
+            [int]$m.Groups[1].Value
+          }
+          $version = "$(Get-Part 'MJR').$(Get-Part 'MIN').$(Get-Part 'REV')"
+          $upd = Get-Part 'UPD'
+          if ($upd -gt 0) { $version = "$version.$upd" }
+          "SBIE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Installer version: $version"
+
+      - name: Build installer (unsigned)
+        shell: pwsh
+        run: |
+          $iss = "Installer/Sandboxie-Plus.iss"
+          (Get-Content $iss) -replace '(?m)^SignTool=sha256\s*$', ';SignTool=sha256 ; disabled: internal build is unsigned' |
+            Set-Content $iss -Encoding utf8BOM
+
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = (Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe" | Select-Object -First 1).FullName
+          }
+
+          Push-Location Installer
+          & $iscc /ORelease "Sandboxie-Plus.iss" "/DMyAppVersion=$env:SBIE_VERSION" /DMyAppArch=x64 /DMyAppSrc=SbiePlus_x64
+          $code = $LASTEXITCODE
+          Pop-Location
+          exit $code
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Sandboxie-Plus_x64_installer
+          path: Installer/Release/*.exe
+          retention-days: 60

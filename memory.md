@@ -17,22 +17,22 @@
 - 服务端门控：UserServer.cpp（opt_enc）、dns_filter.c（opt_net）、net.c 不再用 CertInfo 门控功能。
 - Plus UI：SandMan.vcxproj / SandMan.qc.pro / SandMan-Qt6.qc.pro 定义 LICENSE_FREE + NO_INSTALLER_UPDATE；OnlineUpdater.cpp 各入口由 #ifdef NO_INSTALLER_UPDATE 守卫；SandMan.cpp 的 CheckForUpdates() 与 sbie://、SettingsWindow.cpp 的 CertRefreshRequired()、SupportDialog.cpp 的 UpdateCert 均禁用。不伪造 g_CertInfo.active。
 - Classic UI：Updater.cpp / MyFrame.cpp / AboutDialog.cpp 禁用在线更新与证书下载。
-- 打包 / CI：Sandboxie-Plus.iss、SandboxieVS.nsi、copy_build.cmd 注释掉 UpdUtil；main.yml 注释 push/pull_request 触发与 Build_ARM64_Qt6 job，新增 Verify local bypass patches 步骤。
+- 打包 / CI：Sandboxie-Plus.iss、SandboxieVS.nsi、copy_build.cmd 注释掉 UpdUtil。main.yml 已还原为上游原样（不再有本地改动，合并时不需要动它）；fork 自己的手动构建放在 .github/workflows/fork-ci-x64.yml（workflow_dispatch、x64、含 Verify local bypass patches，并在同一 workflow 的 Package_x64 job 里用 Inno Setup 无签名打出 exe）。
 - MCP（1.19.1 新增）：Mcp/McpTools.cpp 的 CallVersion() 不再输出 Data["certificate"] 和 if (!g_CertInfo.active) 证书描述，文件内 g_CertInfo 引用为 0；保留 SettingsWindow.h 的 include（本机不能构建验证，避免引入间接头文件依赖风险）。
 - 上游附带的新二进制：SbieMcp.exe（SandboxiePlus/SbieMcp，stdio 转 SandMan MCP 命名管道）由上游 qmake_plus.cmd 构建、copy_build.cmd 拷贝，iss 的 Release\** 通配符会自动打包。已确认它只用 QLocalSocket + QProcess，无 socket/HTTP 也无任何证书引用，故不排除、不改。
 
 ## 3. 自检（最重要）
 
-- tools/check_local_patches.sh：47 项静态检查，覆盖上面所有不变量；CI 的 Verify local bypass patches 步骤用 shell: bash 调用它。
+- tools/check_local_patches.sh：47 项静态检查，覆盖上面所有不变量；.github/workflows/fork-ci-x64.yml 的 Verify local bypass patches 步骤用 shell: bash 调用它（main.yml 是上游原样，不含该步骤）。
 - **合并上游、或改动上述任何文件之后都要跑** bash tools/check_local_patches.sh，退出码 0 才算通过。
 - 原 check_local_patches.ps1 已删除（本机没有 pwsh 7）。
-- 本机没有编译环境：**只做静态检查，不本地构建**；CI 的 push 触发已注释，靠 workflow_dispatch。
+- 本机没有编译环境：**只做静态检查，不本地构建**；出包走 fork-ci-x64.yml 手动触发。
 
 ## 4. 合并上游的流程与坑
 
 1. git fetch upstream，确认 merge-base；git merge --no-ff upstream/master。
-2. 冲突高发处：.gitignore 末尾（本地加 .zcode/.vscode，上游加 docs pack 3 行）、以及本地改过的工程/打包文件（SandMan.vcxproj、*.qc.pro、iss、nsi、copy_build.cmd、main.yml）—— 两段全保留，统一 LF。
-3. 自动合并但必须人工复核的文件：main.yml、SandMan.cpp、Windows/SettingsWindow.cpp，以及本轮新增的重叠项 copy_build.cmd / README.md —— 确认宏定义、#ifdef 守卫、自检步骤没被上游覆盖，且上游新增代码没有重新调用 CheckForUpdates / UpdateCert / SetCertificate / InitCertSlot。先 git merge-tree --write-tree HEAD upstream/master 预演冲突，再跑自检比较省事。
+2. 冲突高发处：.gitignore 末尾（本地加 .zcode/.vscode，上游加 docs pack 3 行）、以及本地改过的工程/打包文件（SandMan.vcxproj、*.qc.pro、iss、nsi、copy_build.cmd）—— 两段全保留，统一 LF。main.yml 已无本地改动，不必再处理。
+3. 自动合并但必须人工复核的文件：SandMan.cpp、Windows/SettingsWindow.cpp，以及本轮新增的重叠项 copy_build.cmd / README.md —— 确认宏定义、#ifdef 守卫没被上游覆盖，且上游新增代码没有重新调用 CheckForUpdates / UpdateCert / SetCertificate / InitCertSlot（main.yml 与 fork-ci-x64.yml 里也别让上游合回自检步骤以外的改动）。先 git merge-tree --write-tree HEAD upstream/master 预演冲突，再跑自检比较省事。
 4. 跑自检 + git diff --check；提交信息用英文；一个 PR 一个逻辑变更。
 5. push 需要凭据：本机 credential.helper 未配置，用 git -c credential.helper=wincred push origin master（凭据在 Windows 凭据管理器）。
 
@@ -46,7 +46,7 @@
 
 - 1.19.1 引入的 MCP / HttpServer 会在 SandMan 内开本地 HTTP 监听；Sandboxie/core/drv/ipc.c 有内核改动 —— 已接受，但升级时要重看。
 - Installer/build_docs_pack.cmd --force 会联网拉文档。
-- CI 静默化：main.yml 的 push/pull_request、winget.yml 的整段 on:、codeql.yml 的 push/pull_request/schedule 均已注释，只剩 workflow_dispatch；合并上游时别让它们被合回来。
+- CI：main.yml 已是上游原样，push/pull_request 会触发上游 x64 + ARM64 全量构建，不含本地补丁自检；fork 自己的构建与出包只在 .github/workflows/fork-ci-x64.yml 手动触发。winget.yml 的整段 on:、codeql.yml 的 push/pull_request/schedule 仍是注释，合并上游时别让它们被合回来。
 - SandMan/main.cpp 在 Qt >= 6.8 下 include <QtCore/private/qcoreapplication_p.h>（自 buildVariables.cmd 的 6.8.4/6.8.3 起这段必然编译）；自制 Qt 带 private headers，已由 CI 构建确认，升级 Qt 后重看。
 - verify.c 已被本 fork 精简：上游若再修证书解析（如 ID-46 的 Certificate.dat b64 溢出），冲突处保留精简版、只吸收四个 BCrypt 原语的修复，整段证书解析不要合回来。
 - lupdate 会让 24 个 .ts 翻译文件产生巨大 diff，按上游版本接受即可，不必逐行审。
