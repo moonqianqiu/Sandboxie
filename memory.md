@@ -9,7 +9,7 @@
 - 上游：sandboxie-plus/Sandboxie（remote upstream）；本仓库 origin = moonqianqiu/Sandboxie，master 跟踪 origin/master。
 - 目的：企业内部使用需要**去掉支持者证书认证**和**联网自动更新**，让内部构建无需证书即可全功能运行，安装与运行期不联网。
 - 边界：只绕过「证书 / 更新」这一层。沙箱隔离、令牌限制、访问控制保持上游语义；verify.c 的四个签名原语仍是真实 BCrypt 校验，api.c 仍强制 MyIsCallerSigned()，util.c / driver.c 保留真实 test-signing 检查。
-- 合并基线：已合并 upstream/master @ 11d075dd（v1.19.1 发布，2026-11-21），merge commit f3c6fcdc（上一轮基线 92f0e17c / c38194fc）。哈希会过时，以 git log 为准。
+- 合并基线：已合并 upstream/master @ 841ff05a（v1.19.2，2026-12-13），merge commit 7d4099a6（上一轮基线 0cbb7764，内容基于 1.19.1 / fcf79b87）。哈希会过时，以 git log 为准。
 
 ## 2. 改了哪几块（按组件，不逐行）
 
