@@ -1,3 +1,38 @@
+**English**
+
+This repository is an unofficial modified fork of [Sandboxie-Plus](https://github.com/sandboxie-plus/Sandboxie), originally developed by **David Xanatos**.
+
+It is maintained by **moonqianqiu** for personal use and educational study of software isolation mechanisms. This fork is not an official Sandboxie-Plus release and is not affiliated with, sponsored by, or endorsed by the original author or xanasoft.com.
+
+See [NOTICE.md](./NOTICE.md) and the license files in the repository root. The fork's modifications are provided "AS IS", without warranty of any kind, to the extent permitted by applicable law — use at your own risk.
+
+Please support the original author by visiting the **[original repository](https://github.com/sandboxie-plus/Sandboxie)**.
+
+---
+
+**Русский**
+
+Это неофициальный изменённый форк [Sandboxie-Plus](https://github.com/sandboxie-plus/Sandboxie), первоначально разработанного **Дэвидом Ксанатосом (David Xanatos)**.
+
+Форк поддерживается **moonqianqiu** для личного использования и учебного изучения механизмов изоляции программ. Он не является официальным выпуском Sandboxie-Plus и не связан с оригинальным автором или xanasoft.com, не спонсируется и не одобряется ими.
+
+См. [NOTICE.md](./NOTICE.md) и файлы лицензий в корне репозитория. Изменения форка предоставляются «КАК ЕСТЬ», без каких-либо гарантий, в пределах, допускаемых применимым законодательством — используйте на свой страх и риск.
+
+Пожалуйста, поддержите оригинального автора, посетив **[оригинальный репозиторий](https://github.com/sandboxie-plus/Sandboxie)**.
+
+---
+
+**中文**
+
+本仓库是 [Sandboxie-Plus](https://github.com/sandboxie-plus/Sandboxie) 的非官方修改版（unofficial fork），原项目由 **David Xanatos** 开发，维护者为 **moonqianqiu**。
+
+本 fork 仅用于个人使用与教育学习（软件隔离用途），不是 Sandboxie-Plus 官方发布版本，与原作者及 xanasoft.com 无关联，也未获其赞助或认可。
+
+详见 [NOTICE.md](./NOTICE.md) 及仓库根目录的许可证文件。本 fork 的修改按“现状”（AS IS）提供，在法律允许的范围内不提供任何明示或默示担保，使用风险自负。
+
+欢迎访问 **[原项目仓库](https://github.com/sandboxie-plus/Sandboxie)** 支持原作者。
+
+---
 # Sandboxie Plus / Classic
 
 <p align='center'>

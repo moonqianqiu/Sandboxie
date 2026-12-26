@@ -695,6 +695,15 @@ bool CMcpSessionWindow::CloseSession()
 
 void CMcpSessionWindow::OfferPendingReport()
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: report submission is disabled in this build, so never offer it
+	if (m_PendingReport.isEmpty())
+		return;
+	AddEntry(eInfo, tr("report submission is disabled in this build"));
+	ClearPendingReport();
+	UpdateFinish();
+	return;
+#else
 	if (m_PendingReport.isEmpty())
 		return;
 
@@ -728,4 +737,5 @@ void CMcpSessionWindow::OfferPendingReport()
 		// showing a history of work with no way to report it.
 		AddEntry(eInfo, tr("the report was not sent - press Finish again if you change your mind"));
 	}
+#endif
 }

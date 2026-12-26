@@ -32,7 +32,7 @@ CSetupWizard::CSetupWizard(int iOldLevel, QWidget *parent)
         setPage(Page_Shell, new CShellPage);
         //setPage(Page_WFP, new CWFPPage);
     }
-#ifdef _WIN32 // the updater is Windows' so far: nothing is asked about it where it does nothing
+#if defined(_WIN32) && !defined(NO_INSTALLER_UPDATE) // the updater is Windows' so far: nothing is asked about it where it does nothing
     if (iOldLevel < SETUP_LVL_2)
         setPage(Page_Update, new CSBUpdate);
 #endif

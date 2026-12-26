@@ -383,9 +383,11 @@ void CTraceView::SetEnabled(bool bSet)
 void CTraceView::OnShowStack()
 {
 	if (m_pShowStack->isChecked()) {
+#ifndef NO_INSTALLER_UPDATE
 		theGUI->GetAddonManager()->GetAddons();
 		if (theGUI->GetAddonManager()->GetAddon("DbgHelp", CAddonManager::eInstalled).isNull())
 			theGUI->GetAddonManager()->TryInstallAddon("DbgHelp", this, tr("To use the stack traces feature the DbgHelp.dll and SymSrv.dll are required, do you want to download and install them?"));
+#endif
 	}
 	theAPI->GetGlobalSettings()->SetBool("MonitorStackTrace", m_pShowStack->isChecked());
 	m_pTrace->m_pStackView->setVisible(m_pShowStack->isChecked());

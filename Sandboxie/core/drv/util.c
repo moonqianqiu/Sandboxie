@@ -525,30 +525,41 @@ _FX BOOLEAN MyIsTestSigning(void)
 //---------------------------------------------------------------------------
 
 
+// Fork: upstream verifies a custom <image>.sig signature next to the caller's
+// executable. Our own binaries do not carry the upstream signature files, so
+// authorize only our components located in the installation folder instead.
+// The name is kept for the existing call sites in api.c / session.c. Note that
+// test-signing mode must not bypass this check.
 _FX BOOLEAN MyIsCallerSigned(void)
 {
-    NTSTATUS status;
+    BOOLEAN ok = FALSE;
+    void *nbuf = NULL;
+    ULONG nlen = 0;
+    WCHAR *nptr = NULL;
+    UNICODE_STRING *uni;
 
-    // in test signing mode don't verify the signature
-    if (Driver_OsTestSigning)
-        return TRUE;
-
-    // if this is a node locked develoepr certificate don't verify the signature
-    if (Verify_CertInfo.type == eCertDeveloper && Verify_CertInfo.active)
-        return TRUE;
-
-    status = KphVerifyCurrentProcess();
-
-    //DbgPrint("Image Signature Verification result: 0x%08x\r\n", status);
-
-    if (!NT_SUCCESS(status)) {
-
-        //Log_Status(MSG_1330, 0, status);
-
+    if (!Driver_HomePathNt || Driver_HomePathNt_Len == 0)
         return FALSE;
-    }
 
-    return TRUE;
+    Process_GetProcessName(Driver_Pool, (ULONG_PTR)PsGetCurrentProcessId(),
+                           &nbuf, &nlen, &nptr);
+    if (!nbuf)
+        return FALSE;
+
+    uni = (UNICODE_STRING *)nbuf;
+
+    // image path must be inside the installation folder (path boundary check)
+    ok = nptr &&
+            uni->Length > (Driver_HomePathNt_Len + 1) * sizeof(WCHAR) &&
+            0 == _wcsnicmp(uni->Buffer, Driver_HomePathNt, Driver_HomePathNt_Len) &&
+            uni->Buffer[Driver_HomePathNt_Len] == L'\\' &&
+            (_wcsicmp(nptr, L"SbieSvc.exe") == 0 ||
+             _wcsicmp(nptr, L"SandMan.exe") == 0 ||
+             _wcsicmp(nptr, L"SbieCtrl.exe") == 0 ||
+             _wcsicmp(nptr, L"Start.exe") == 0);
+
+    Mem_Free(nbuf, nlen);
+    return ok;
 }
 
 

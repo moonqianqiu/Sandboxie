@@ -508,7 +508,13 @@ void COptionsWindow::CreateGeneral()
 	connect(ui.btnPassword, SIGNAL(clicked(bool)), this, SLOT(OnSetPassword()));
 
 	bool bImDiskReady = theGUI->IsImDiskReady();
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: no online ImDisk installation, so no download link either
+	Q_UNUSED(bImDiskReady);
+	ui.lblImDisk->setVisible(false);
+#else
 	ui.lblImDisk->setVisible(!bImDiskReady);
+#endif
 	connect(ui.lblImDisk, SIGNAL(linkActivated(const QString&)), theGUI, SLOT(OpenUrl(const QString&)));
 	QObject::connect(theGUI->GetAddonManager(), &CAddonManager::AddonInstalled, this, [=] {
 		if (!theGUI->GetAddonManager()->GetAddon("ImDisk", CAddonManager::eInstalled).isNull()) {

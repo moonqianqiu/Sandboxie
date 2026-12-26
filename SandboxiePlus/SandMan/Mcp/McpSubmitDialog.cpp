@@ -145,6 +145,12 @@ CMcpSubmitDialog::CMcpSubmitDialog(const QString& Client, const QString& Text,
 	// The default, because it is the outcome worth having - but it is one
 	// keystroke either way, and nothing here presses it for the user.
 	m_pSend->setDefault(true);
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: report submission is disabled in this build
+	m_pSend->setDefault(false);
+	m_pSend->setEnabled(false);
+	m_pSend->setToolTip(tr("Report submission is disabled in this build."));
+#endif
 
 	pButtons->addWidget(pDecline);
 	pButtons->addStretch();
@@ -164,6 +170,10 @@ CMcpSubmitDialog::CMcpSubmitDialog(const QString& Client, const QString& Text,
 
 void CMcpSubmitDialog::OnSend()
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: report submission is disabled in this build
+	return;
+#else
 	CBoxReport::SSubmission Request;
 	// What is on screen, not what was passed in: if the user cut a line out of
 	// the report, the line is gone.
@@ -185,6 +195,7 @@ void CMcpSubmitDialog::OnSend()
 		m_pSend->setEnabled(true);
 		QMessageBox::critical(this, "Sandboxie-Plus", tr("The report could not be sent."));
 	}
+#endif
 }
 
 void CMcpSubmitDialog::OnOutcomeChanged()

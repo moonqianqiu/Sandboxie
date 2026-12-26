@@ -48,7 +48,9 @@ CBoxAssistant::CBoxAssistant(QWidget *parent)
     setPage(Page_Group, new CGroupPage);
     setPage(Page_List, new CListPage);
     setPage(Page_Run, new CRunPage);
+#ifndef NO_INSTALLER_UPDATE
     setPage(Page_Submit, new CSubmitPage);
+#endif
     setPage(Page_Complete, new CCompletePage);
     
     setWizardStyle(ModernStyle);
@@ -113,9 +115,15 @@ void CBoxAssistant::FixKnownIssue(const QString& BoxName, const QString& KnownFi
 
 void CBoxAssistant::ShowReport(const QString& BoxName)
 {
+#ifdef NO_INSTALLER_UPDATE
+    // Fork: report submission is disabled in this build
+    Q_UNUSED(BoxName);
+    return;
+#else
     m_Params["diag_report"] = true;
     m_Params["boxName"] = BoxName;
     setStartId(Page_Submit);
+#endif
 }
 
 void CBoxAssistant::OnIssuesUpdated()
@@ -130,8 +138,10 @@ void CBoxAssistant::OnToggleDebugger()
     m_bUseDebugger = !m_bUseDebugger;
 
     //if (m_bUseDebugger && theGUI->GetAddonManager()->GetAddon("V4dbg", CAddonManager::eInstalled).isNull())
+#ifndef NO_INSTALLER_UPDATE
     if (m_bUseDebugger && !QFile::exists(QApplication::applicationDirPath() + "/V4ScriptDebugger.dll"))
         theGUI->GetAddonManager()->TryInstallAddon("V4dbg", this, tr("To debug troubleshooting scripts you need the V4 Script Debugger add-on, do you want to download and install it?"));
+#endif
 
     QString title = windowTitle();
     if (m_bUseDebugger)
@@ -459,7 +469,11 @@ int CGroupPage::nextId() const
         if (type == "list")
             return CBoxAssistant::Page_List;
     }
+#ifdef NO_INSTALLER_UPDATE
+    return CBoxAssistant::Page_Complete;
+#else
     return CBoxAssistant::Page_Submit;
+#endif
 }
 
 bool CGroupPage::isComplete() const
@@ -597,7 +611,11 @@ int CListPage::nextId() const
         if (type == "list")
             return CBoxAssistant::Page_List;
     }
+#ifdef NO_INSTALLER_UPDATE
+    return CBoxAssistant::Page_Complete;
+#else
     return CBoxAssistant::Page_Submit;
+#endif
 }
 
 bool CListPage::isComplete() const
@@ -790,7 +808,11 @@ int CRunPage::nextId() const
 {
     CWizardEngine* pEngine = ((CBoxAssistant*)wizard())->GetEngine();
     if(!pEngine || !pEngine->WasSuccessfull())
-        return CBoxAssistant::Page_Submit;
+    #ifdef NO_INSTALLER_UPDATE
+    return CBoxAssistant::Page_Complete;
+#else
+    return CBoxAssistant::Page_Submit;
+#endif
     return CBoxAssistant::Page_Complete;
 }
 

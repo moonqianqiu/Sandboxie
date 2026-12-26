@@ -102,7 +102,7 @@
     <QtMoc>
       <PrependInclude>stdafx.h</PrependInclude>
       <OverrideClCompile>extend</OverrideClCompile>
-      <PreprocessorDefinitions>_WIN32;_WIN64</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;_WIN64;LICENSE_FREE;NO_INSTALLER_UPDATE</PreprocessorDefinitions>
     </QtMoc>
     <ClCompile>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -113,7 +113,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
-      <PreprocessorDefinitions>TE_WITH_WIDGETS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>TE_WITH_WIDGETS;LICENSE_FREE;NO_INSTALLER_UPDATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;..\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
@@ -128,7 +128,7 @@
     <QtMoc>
       <PrependInclude>stdafx.h</PrependInclude>
       <OverrideClCompile>extend</OverrideClCompile>
-      <PreprocessorDefinitions>_WIN32;_WIN64</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;_WIN64;LICENSE_FREE;NO_INSTALLER_UPDATE</PreprocessorDefinitions>
     </QtMoc>
     <ClCompile>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -139,7 +139,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
-      <PreprocessorDefinitions>TE_WITH_WIDGETS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>TE_WITH_WIDGETS;LICENSE_FREE;NO_INSTALLER_UPDATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;..\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
@@ -153,7 +153,7 @@
     <QtMoc>
       <PrependInclude>stdafx.h</PrependInclude>
       <OverrideClCompile>extend</OverrideClCompile>
-      <PreprocessorDefinitions>_WIN32;_WIN64</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;_WIN64;LICENSE_FREE;NO_INSTALLER_UPDATE</PreprocessorDefinitions>
     </QtMoc>
     <ClCompile>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -163,7 +163,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
-      <PreprocessorDefinitions>TE_WITH_WIDGETS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>TE_WITH_WIDGETS;LICENSE_FREE;NO_INSTALLER_UPDATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
@@ -178,7 +178,7 @@
     <QtMoc>
       <PrependInclude>stdafx.h</PrependInclude>
       <OverrideClCompile>extend</OverrideClCompile>
-      <PreprocessorDefinitions>_WIN32;_WIN64</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;_WIN64;LICENSE_FREE;NO_INSTALLER_UPDATE</PreprocessorDefinitions>
     </QtMoc>
     <ClCompile>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -188,7 +188,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
-      <PreprocessorDefinitions>TE_WITH_WIDGETS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>TE_WITH_WIDGETS;LICENSE_FREE;NO_INSTALLER_UPDATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>

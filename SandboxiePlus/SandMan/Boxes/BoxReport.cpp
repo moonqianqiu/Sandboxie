@@ -13,12 +13,18 @@
 
 QNetworkReply* CBoxReport::SubmitReport(const QString& BoxName)
 {
+#ifdef NO_INSTALLER_UPDATE
+    // Fork: issue report upload is disabled in this build
+    Q_UNUSED(BoxName);
+    return NULL;
+#else
     QString Report = AssembleDiagData(BoxName);
     Report += AssembleDiagInfo();
 
     int AttachLog = 0; // 1 // 2 // todo: xxxx read from ini
     bool AttachIni = true; 
     return CBoxReport::SubmitReport(Report, AttachLog, AttachIni);
+#endif
 }
 
 QString CBoxReport::AssembleDiagData(const QString& BoxName)
@@ -72,6 +78,16 @@ QString CBoxReport::AssembleDiagInfo()
 
 QNetworkReply* CBoxReport::SubmitReport(const QString& ReportText, int AttachLog, bool AttachIni, const QList<QFileInfo>& CrashDumps, const QString& Mail, const CSbieProgressPtr& pUploadProgress)
 {
+#ifdef NO_INSTALLER_UPDATE
+    // Fork: issue report upload is disabled in this build
+    Q_UNUSED(ReportText);
+    Q_UNUSED(AttachLog);
+    Q_UNUSED(AttachIni);
+    Q_UNUSED(CrashDumps);
+    Q_UNUSED(Mail);
+    Q_UNUSED(pUploadProgress);
+    return NULL;
+#else
     QBuffer* pTraceLog = NULL;
     if (AttachLog == 2) {
         pTraceLog = new QBuffer();
@@ -207,6 +223,7 @@ QNetworkReply* CBoxReport::SubmitReport(const QString& ReportText, int AttachLog
     });
 
     return pReply;
+#endif
 }
 
 int CBoxReport::AttachLogFrom(Qt::CheckState State)
@@ -230,6 +247,13 @@ void CBoxReport::RememberMail(const QString& Mail)
 bool CBoxReport::Submit(QWidget* pParent, const SSubmission& Request,
 		const std::function<void(bool)>& OnDone)
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: issue report upload is disabled in this build
+	Q_UNUSED(pParent);
+	Q_UNUSED(Request);
+	Q_UNUSED(OnDone);
+	return false;
+#else
 	CSbieProgressPtr pProgress = CSbieProgressPtr(new CSbieProgress());
 
 	// Built first, registered after - and that ordering is the whole fix for a
@@ -281,5 +305,6 @@ bool CBoxReport::Submit(QWidget* pParent, const SSubmission& Request,
 	});
 
 	return true;
+#endif
 }
 

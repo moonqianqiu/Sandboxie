@@ -232,6 +232,10 @@ CSettingsWindow::CSettingsWindow(QWidget* parent)
 	ui.tabs->setTabIcon(6, CSandMan::GetIcon("Control"));
 	ui.tabs->setTabIcon(7, CSandMan::GetIcon("Compatibility"));
 	ui.tabs->setTabIcon(8, CSandMan::GetIcon("Editor"));
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: the support / updater page is not available in this build
+	ui.tabs->removeTab(ui.tabs->indexOf(ui.tabSupport));
+#endif
 
 	ui.tabsGeneral->setCurrentIndex(0);
 	ui.tabsGeneral->setTabIcon(0, CSandMan::GetIcon("Presets"));
@@ -251,6 +255,11 @@ CSettingsWindow::CSettingsWindow(QWidget* parent)
 	ui.tabsAddons->setCurrentIndex(0);
 	ui.tabsAddons->setTabIcon(0, CSandMan::GetIcon("Plugin"));
 	ui.tabsAddons->setTabIcon(1, CSandMan::GetIcon("Qube"));
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: the optional add-on list is not available in this build; keep only the disk image settings
+	ui.tabsAddons->removeTab(ui.tabsAddons->indexOf(ui.tabAddonList));
+	ui.tabsAddons->setCurrentIndex(0);
+#endif
 
 	ui.tabsSupport->setCurrentIndex(0);
 	ui.tabsSupport->setTabIcon(0, CSandMan::GetIcon("Cert"));
@@ -786,6 +795,10 @@ CSettingsWindow::CSettingsWindow(QWidget* parent)
 	m_CompatChanged = false;
 	ui.chkNoCompat->setChecked(!theConf->GetBool("Options/AutoRunSoftCompat", true));
 	m_UpdateTemplatesText = ui.lblUpdateTemplates->text();
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: compatibility templates are shipped with the build, online template update is unavailable
+	ui.lblUpdateTemplates->setVisible(false);
+#endif
 	UpdateCompatStatus();
 	connect(theAPI, &CBoxAPI::StatusChanged, this, &CSettingsWindow::UpdateCompatStatus);
 	connect(theGUI, &CSandMan::CompatCheckChanged, this, [this]() {
@@ -1624,7 +1637,13 @@ void CSettingsWindow::LoadSettings()
 	OnLoadAddon();
 
 	bool bImDiskReady = theGUI->IsImDiskReady();
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: no online ImDisk installation, so no download link either
+	Q_UNUSED(bImDiskReady);
+	ui.lblImDisk->setVisible(false);
+#else
 	ui.lblImDisk->setVisible(!bImDiskReady);
+#endif
 
 	if (theAPI->IsConnected())
 	{
@@ -2700,18 +2719,24 @@ void CSettingsWindow::OnTab(QWidget* pTab)
 			TryRefreshCert(this, this, SLOT(OnCertData(const QByteArray&, const QVariantMap&)));
 
 		if (ui.lblCurrent->text().isEmpty()) {
+#ifdef NO_INSTALLER_UPDATE
+			ui.lblCurrent->setText(tr("Online update is disabled in this build."));
+#else
 			if (ui.chkAutoUpdate->checkState())
 				GetUpdates();
 			else
 				ui.lblCurrent->setText(tr("<a href=\"check\">Check Now</a>"));
+#endif
 		}
 	}
 	else if (pTab == ui.tabAddons)
 	{
+#ifndef NO_INSTALLER_UPDATE
 		if (theConf->GetInt("Options/CheckForAddons", 2) == 1) {
 			ui.lblUpdateAddons->setVisible(false);
 			theGUI->GetAddonManager()->UpdateAddonsWhenNotCached();
 		}
+#endif
 	}
 	else if (pTab == ui.tabEdit)
 	{
@@ -2748,8 +2773,13 @@ void CSettingsWindow::OnCheckCompat()
 void CSettingsWindow::UpdateCompatStatus()
 {
 	bool bChecking = theGUI->IsCompatCheckRunning();
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: never show the online template update link
+	ui.lblUpdateTemplates->setVisible(false);
+#else
 	ui.lblUpdateTemplates->setText(bChecking ? tr("Checking software compatibility...") : m_UpdateTemplatesText);
 	ui.lblUpdateTemplates->setVisible(true);
+#endif
 	ui.btnCheckCompat->setEnabled(theAPI->IsConnected() && !bChecking);
 }
 
@@ -3348,9 +3378,13 @@ QString MakeRunEntry(const QVariantMap& Entry)
 
 void CSettingsWindow::GetUpdates()
 {
+#ifdef NO_INSTALLER_UPDATE
+	return;
+#else
 	QVariantMap Params;
 	Params["channel"] = "all";
 	theGUI->m_pUpdater->GetUpdates(this, SLOT(OnUpdateData(const QVariantMap&, const QVariantMap&)), Params);
+#endif
 }
 
 QString CSettingsWindow__MkVersion(const QString& Name, const QVariantMap& Releases)
@@ -3406,7 +3440,7 @@ void CSettingsWindow::OnUpdate(const QString& Channel)
 		QString InfoUrl = Release["infoUrl"].toString();
 		if (InfoUrl.isEmpty())
 			InfoUrl = "https://sandboxie-plus.com/go.php?to=sbie-get";
-		QDesktopServices::openUrl(InfoUrl);
+		theGUI->OpenUrl(InfoUrl);
 	}
 }
 
@@ -3643,6 +3677,10 @@ void CSettingsWindow::UpdateCert()
 
 void CSettingsWindow::OnGetCert()
 {
+#ifdef NO_INSTALLER_UPDATE
+	CSandMan::ShowMessageBox(this, QMessageBox::Information, tr("Online certificate services are disabled in this build."));
+	return;
+#else
 #ifdef _WIN32 // LINUX-TODO: not ported
 	QByteArray Certificate;
 	if (!ui.txtCertificate->property("hidden").toBool())
@@ -3690,6 +3728,7 @@ void CSettingsWindow::OnGetCert()
 		Status.GetValue()->ShowMessage(tr("Retrieving certificate..."));
 	}
 #endif
+#endif
 }
 
 void CSettingsWindow::OnStartEval()
@@ -3699,6 +3738,12 @@ void CSettingsWindow::OnStartEval()
 
 void CSettingsWindow::StartEval(QWidget* parent, QObject* receiver, const char* member)
 {
+#ifdef NO_INSTALLER_UPDATE
+	Q_UNUSED(parent);
+	Q_UNUSED(receiver);
+	Q_UNUSED(member);
+	return;
+#else
 	QString Name = theConf->GetString("User/Name", QString::fromLocal8Bit(qgetenv("USERNAME")));
 	//#ifdef _DEBUG
 	//	Name = QInputDialog::getText(parent, tr("Sandboxie-Plus - Get EVALUATION Certificate"), tr("Please enter your Name"), QLineEdit::Normal, Name);
@@ -3718,6 +3763,7 @@ void CSettingsWindow::StartEval(QWidget* parent, QObject* receiver, const char* 
 		theGUI->AddAsyncOp(Status.GetValue());
 		Status.GetValue()->ShowMessage(tr("Retrieving certificate..."));
 	}
+#endif
 }
 
 void CSettingsWindow::OnCertData(const QByteArray& Certificate, const QVariantMap& Params)
@@ -3914,6 +3960,9 @@ bool CSettingsWindow::ApplyCertificate(const QByteArray &Certificate, QWidget* w
 
 bool CSettingsWindow::CertRefreshRequired()
 {
+#ifdef NO_INSTALLER_UPDATE
+	return false;
+#else
 	if (g_CertInfo.active) {
 		if (COnlineUpdater::IsLockRequired() && g_CertInfo.type != eCertEternal && g_CertInfo.type != eCertContributor)
 		{
@@ -3926,10 +3975,17 @@ bool CSettingsWindow::CertRefreshRequired()
 	}
 
 	return false;
+#endif
 }
 
 bool CSettingsWindow::TryRefreshCert(QWidget* parent, QObject* receiver, const char* member)
 {
+#ifdef NO_INSTALLER_UPDATE
+	Q_UNUSED(parent);
+	Q_UNUSED(receiver);
+	Q_UNUSED(member);
+	return false;
+#else
 #ifdef _WIN32 // LINUX-TODO: not ported
 	if (theConf->GetInt("Options/AskCertRefresh", -1) != 1)
 	{
@@ -3954,6 +4010,7 @@ bool CSettingsWindow::TryRefreshCert(QWidget* parent, QObject* receiver, const c
 	return true;
 #else
 	return {};
+#endif
 #endif
 }
 

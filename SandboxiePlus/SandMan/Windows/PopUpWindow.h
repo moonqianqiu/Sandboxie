@@ -93,7 +93,7 @@ signals:
 	void				Hide();
 
 private slots:
-	void				OnHelp() { QDesktopServices::openUrl(QUrl(sender()->property("url").toString())); }
+	void				OnHelp() { theGUI->OpenUrl(QUrl(sender()->property("url").toString())); }
 	void				OnTryFix() 
 	{
 		theGUI->TryFix(m_MsgCode, m_MsgData, m_ProcessName, m_BoxName);
@@ -453,6 +453,7 @@ public:
 		//m_pLabel->setWordWrap(true);
 		m_pMainLayout->addWidget(m_pLabel, 1, 0, 3, 4);
 
+#ifndef NO_INSTALLER_UPDATE
 		QToolButton* pSubmit = new QToolButton();
 		QFont fnt = pSubmit->font();
 		fnt.setBold(true);
@@ -475,6 +476,7 @@ public:
 			QObject::connect(pSubmit, SIGNAL(clicked(bool)), this, SLOT(OnFastSubmit()));
 		}
 		m_pMainLayout->addWidget(pSubmit, 1, 2);
+#endif
 
 		QToolButton* pDiscard = new QToolButton();
 		pDiscard->setText(tr("Discard"));

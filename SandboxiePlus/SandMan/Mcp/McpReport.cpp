@@ -9,7 +9,6 @@
 #include "SbiePlusAPI.h"
 #include "../Boxes/BoxReport.h"
 #include <QJsonDocument>
-#include <QDesktopServices>
 #include <QUrlQuery>
 #include <QFileDialog>
 #include <QTextStream>
@@ -423,6 +422,7 @@ QJsonArray Describe()
 	// Exists() still knows the name, so an agent that reaches for it is told
 	// what to do instead rather than getting "unknown tool".
 
+#ifndef NO_INSTALLER_UPDATE
 	Tools.append(Tool("issue_prefill", QObject::tr("Open a prefilled GitHub issue"),
 		QObject::tr("Opens GitHub's new-issue form in the user's browser with the title and body "
 			"filled in. It submits nothing - the user reads it on the site and decides.\n\n"
@@ -431,6 +431,7 @@ QJsonArray Describe()
 			"account at all. Use this only when the user has said they want to discuss it on GitHub, "
 			"or when they ask for it by name."),
 		IssueSchema(), false));
+#endif
 
 	Tools.append(Tool("workaround_export", QObject::tr("Save a workaround others can apply"),
 		QObject::tr("Writes a file holding the settings as an INI snippet plus the equivalent "
@@ -554,6 +555,12 @@ static QJsonObject CallSubmit(const QJsonObject& Arguments, CMcpSession* pSessio
 
 static QJsonObject CallIssuePrefill(const QJsonObject& Arguments, CMcpSession* pSession)
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: never open external links / GitHub issue forms in this build
+	Q_UNUSED(Arguments);
+	Q_UNUSED(pSession);
+	return McpTools::MakeErrorResult(QObject::tr("Opening external links is disabled in this build."));
+#else
 	const QString Title = Arguments.value("title").toString().trimmed();
 	if (Title.isEmpty())
 		return McpTools::MakeErrorResult(QObject::tr("'title' is required."));
@@ -602,14 +609,16 @@ static QJsonObject CallIssuePrefill(const QJsonObject& Arguments, CMcpSession* p
 		return McpTools::MakeErrorResult(QObject::tr("The user declined; no issue was opened."));
 	}
 
-	if (!QDesktopServices::openUrl(Url))
+	if (!theGUI)
 		return McpTools::MakeErrorResult(QObject::tr("The browser could not be opened."));
+	theGUI->OpenUrl(Url);
 
 	return McpTools::MakeTextResult(bTruncated
 		? QObject::tr("The issue form is open in the browser, but the body did not fit in a URL "
 			"and was truncated. Nothing has been submitted; the user decides on the site.")
 		: QObject::tr("The issue form is open in the browser, prefilled. Nothing has been "
 			"submitted; the user decides on the site."));
+#endif
 }
 
 static QJsonObject CallWorkaroundExport(const QJsonObject& Arguments, CMcpSession* pSession)

@@ -25,6 +25,10 @@ CAddonManager::CAddonManager(QObject* parent)
 
 void CAddonManager::UpdateAddonsWhenNotCached()
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: no online add-on list refresh in this build
+	return;
+#else
 	QVariantMap Data = theGUI->m_pUpdater->GetUpdateData();
 	if (!Data.isEmpty() && Data.contains("addons") && theGUI->m_pUpdater->GetLastUpdateTime() > QDateTime::currentDateTime().addDays(-1)) {
 		OnUpdateData(Data, QVariantMap());
@@ -37,11 +41,17 @@ void CAddonManager::UpdateAddonsWhenNotCached()
 	}
 
 	UpdateAddons();
+#endif
 }
 
 void CAddonManager::UpdateAddons()
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: no online add-on list refresh in this build
+	return;
+#else
 	theGUI->m_pUpdater->GetUpdates(this, SLOT(OnUpdateData(const QVariantMap&, const QVariantMap&)));
+#endif
 }
 
 void CAddonManager::OnUpdateData(const QVariantMap& Data, const QVariantMap& Params)
@@ -160,6 +170,13 @@ CAddonPtr CAddonManager::GetAddon(const QString& Id, EState State)
 
 SB_PROGRESS CAddonManager::TryInstallAddon(const QString& Id, QWidget* pParent, const QString& Prompt)
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: online add-on installation is disabled in this build
+	Q_UNUSED(Id);
+	Q_UNUSED(pParent);
+	Q_UNUSED(Prompt);
+	return SB_ERR(SB_OtherError, QVariantList() << tr("Online add-on installation is disabled in this build."));
+#else
 	if (QMessageBox("Sandboxie-Plus", Prompt.isEmpty() ? tr("Do you want to download and install %1?").arg(Id) : Prompt,
 	  QMessageBox::Question, QMessageBox::Yes | QMessageBox::Default, QMessageBox::No | QMessageBox::Escape, QMessageBox::NoButton, pParent ? pParent : theGUI).exec() != QMessageBox::Yes)
 		return SB_ERR(SB_OtherError);
@@ -170,6 +187,7 @@ SB_PROGRESS CAddonManager::TryInstallAddon(const QString& Id, QWidget* pParent, 
 	else
 		theGUI->CheckResults(QList<SB_STATUS>() << Status, pParent);
 	return Status;
+#endif
 }
 
 SB_PROGRESS CAddonManager::TryRemoveAddon(const QString& Id, QWidget* pParent)
@@ -188,6 +206,11 @@ SB_PROGRESS CAddonManager::TryRemoveAddon(const QString& Id, QWidget* pParent)
 
 SB_PROGRESS CAddonManager::InstallAddon(const QString& Id)
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: online add-on installation is disabled in this build
+	Q_UNUSED(Id);
+	return SB_ERR(SB_OtherError, QVariantList() << tr("Online add-on installation is disabled in this build."));
+#else
 	CAddonPtr pAddon = GetAddon(Id, eNotINstalled);
 	if (!pAddon)
 		return SB_ERR(SB_OtherError, QVariantList() << tr("Add-on not found, please try updating the add-on list in the global settings!"));
@@ -214,6 +237,7 @@ SB_PROGRESS CAddonManager::InstallAddon(const QString& Id)
 	QtConcurrent::run(CAddonManager::RunUpdaterAsync, pAddon, Params);
 	//QTimer::singleShot(10, this, [=]() { CAddonManager::RunUpdaterAsync(pAddon, Params); });
 	return SB_PROGRESS(OP_ASYNC, pAddon->pProgress);
+#endif
 }
 
 SB_PROGRESS CAddonManager::RemoveAddon(const QString& Id)

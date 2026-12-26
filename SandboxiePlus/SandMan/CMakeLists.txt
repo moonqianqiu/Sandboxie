@@ -231,6 +231,8 @@ if(SBIE_PRODUCT STREQUAL "Wineboxie")
     )
 endif()
 
+# Fork: internal build - certificate gating and online updates are disabled
+target_compile_definitions(SandMan PRIVATE LICENSE_FREE NO_INSTALLER_UPDATE)
 set_target_properties(SandMan PROPERTIES AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/Forms")
 target_include_directories(SandMan PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_precompile_headers(SandMan PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/stdafx.h>")

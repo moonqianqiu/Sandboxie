@@ -2,6 +2,11 @@
 
 Guidance for AI agents (Copilot cloud agent and other AI assistants) working on this repository.
 
+## Local fork notes
+
+- `memory.md` at the repository root is a **local-only, Git-ignored** file (not part of this public repository). If it exists, read it before changing fork-specific code.
+- **Never delete, move, or commit `memory.md`.** It contains the maintainer's local fork notes and is intentionally kept out of Git history.
+
 ## Project overview
 
 Sandboxie is a sandbox-based isolation tool for Windows NT systems, letting apps run/install without permanently changing the host OS. Community fork since April 2020 (not the official continuation of the original project). Two editions, same core:

@@ -25,3 +25,5 @@ Installer/isl/*.isl text eol=lf
 #Sandboxie/install/build.bat eol=crlf
 #SandboxiePlus/qmake_plus.cmd eol=crlf
 #SandboxiePlus/QtSingleApp/configure.bat eol=crlf
+# ImDisk installer payload: keep the batch file byte-exact (CRLF + UTF-8) so cmd label parsing works
+Installer/imdisk_install.bat -text
