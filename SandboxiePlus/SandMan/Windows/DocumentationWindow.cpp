@@ -1408,7 +1408,10 @@ void CDocumentationText::ShowMissingCount()
 		return;
 	m_Indicator->setText(m_Missing.size() == 1 ? CDocumentationWindow::tr("1 missing image")
 		: CDocumentationWindow::tr("%1 missing images").arg(m_Missing.size()));
+#ifndef NO_INSTALLER_UPDATE
+	// Fork: the indicator only opens the article online, which this build never does
 	m_Indicator->setVisible(true);
+#endif
 }
 
 void CDocumentationText::LoadNext()
@@ -2041,6 +2044,10 @@ CDocumentationWindow::CDocumentationWindow()
 	});
 	bar->addSeparator();
 	m_OpenOnline = bar->addAction(tr("Open Online"), this, &CDocumentationWindow::OpenOnline);
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: online documentation is never opened in this build
+	m_OpenOnline->setVisible(false);
+#endif
 	m_CopyOnlineLink = new QAction(tr("Copy Online Markdown Link"), this);
 	m_CopyOnlineLink->setShortcut(QKeySequence("Ctrl+Shift+C"));
 	addAction(m_CopyOnlineLink);
@@ -2061,6 +2068,10 @@ CDocumentationWindow::CDocumentationWindow()
 	m_MissingImages->setToolTip(tr("Some images are unavailable offline. Click to open this article online."));
 	m_MissingImages->setVisible(false);
 	connect(m_MissingImages, &QAction::triggered, this, &CDocumentationWindow::OpenOnline);
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: the action only opens the article online, which this build never does
+	m_MissingImages->setEnabled(false);
+#endif
 	m_Browser->setDocument(new CDocumentationText(browser, m_MissingImages));
 	m_Browser->document()->setDocumentMargin(24);
 	m_Browser->setOpenLinks(false);
@@ -2341,7 +2352,9 @@ CDocumentationWindow::CDocumentationWindow()
 	choice(navigation, "Messages", messages->text(), { messages });
 	choice(navigation, "Search", tr("Search"), { search, scopeItem });
 	choice(navigation, "Source", tr("Documentation Source"), { sourceChoice });
+#ifndef NO_INSTALLER_UPDATE
 	choice(navigation, "Online", m_OpenOnline->text(), { m_OpenOnline });
+#endif
 	choice(navigation, "Find", tr("Find in Page"), { find });
 	choice(reading, "Contents", contents->text(), { contentsItem });
 	choice(reading, "Language", tr("Documentation Language"), { languageStretch, languageItem });
@@ -3334,9 +3347,15 @@ void CDocumentationWindow::AddPageActions(QMenu* menu, const Location& page, boo
 	const QUrl online = CSandMan::OnlineDocumentationUrl(path, fragment, setting);
 	const QString title = NavigationTitle(page, docs);
 	menu->addSeparator();
-	menu->addAction(tab ? tr("Open Online") : tr("Open Current Page Online"), this, [path, fragment, setting]() {
+	QAction* openOnline = menu->addAction(tab ? tr("Open Online") : tr("Open Current Page Online"), this, [path, fragment, setting]() {
 		theGUI->OpenOnlineDocumentation(path, fragment, setting);
-	})->setEnabled(!online.isEmpty());
+	});
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: online documentation is never opened in this build
+	openOnline->setVisible(false);
+#else
+	openOnline->setEnabled(!online.isEmpty());
+#endif
 	menu->addAction(tr("Copy Online URL"), this, [online]() {
 		QApplication::clipboard()->setText(online.toString(QUrl::FullyEncoded));
 	})->setEnabled(!online.isEmpty());
@@ -3424,11 +3443,22 @@ void CDocumentationWindow::ShowLinkMenu(const QPoint& pos, const QUrl& link)
 	menu->addSeparator();
 	if (local) {
 		menu->addAction(tr("Open in New Tab"), this, [this, link]() { Follow(link, true); });
-		menu->addAction(tr("Open Online"), this, [onlinePath, destination]() {
+		QAction* openOnline = menu->addAction(tr("Open Online"), this, [onlinePath, destination]() {
 			theGUI->OpenOnlineDocumentation(onlinePath, destination.fragment, destination.setting.section('=', 0, 0));
-		})->setEnabled(!online.isEmpty());
-	} else
-		menu->addAction(tr("Open in Browser"), this, [this, link]() { Follow(link); });
+		});
+#ifdef NO_INSTALLER_UPDATE
+		// Fork: online documentation is never opened in this build
+		openOnline->setVisible(false);
+#else
+		openOnline->setEnabled(!online.isEmpty());
+#endif
+	} else {
+		QAction* openInBrowser = menu->addAction(tr("Open in Browser"), this, [this, link]() { Follow(link); });
+#ifdef NO_INSTALLER_UPDATE
+		// Fork: external links are never opened in this build
+		openInBrowser->setVisible(false);
+#endif
+	}
 	menu->addAction(tr("Copy Online URL"), this, [online]() {
 		QApplication::clipboard()->setText(online.toString(QUrl::FullyEncoded));
 	})->setEnabled(!online.isEmpty());

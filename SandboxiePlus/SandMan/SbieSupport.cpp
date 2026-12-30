@@ -498,24 +498,37 @@ bool CSbieCert::CheckCertificate(QWidget* pWidget, int iType)
 			return true;
 
 		Message = tr("The selected feature requires an <b>advanced</b> supporter certificate.");
+#ifdef NO_INSTALLER_UPDATE
+		if (iType == 2 && CERT_IS_TYPE(g_CertInfo, eCertPatreon))
+			Message.append(tr("<br />you need to be on the Great Patreon level or higher to unlock this feature."));
+#else
 		if (iType == 2 && CERT_IS_TYPE(g_CertInfo, eCertPatreon))
 			Message.append(tr("<br />you need to be on the Great Patreon level or higher to unlock this feature."));
 		else if (g_CertInfo.active)
 			Message.append(tr("<br /><a href=\"https://sandboxie-plus.com/go.php?to=sbie-upgrade-cert\">Upgrade your Certificate</a> to unlock advanced features."));
 		else
 			Message.append(tr("<br /><a href=\"https://sandboxie-plus.com/go.php?to=sbie-get-cert\">Become a project supporter</a>, and receive a <a href=\"https://sandboxie-plus.com/go.php?to=sbie-cert\">supporter certificate</a>"));
+#endif
 	}
 	else
 	{
 		if (iType == -1 ? g_CertInfo.active : g_CertInfo.opt_sec)
 			return true;
 
+#ifdef NO_INSTALLER_UPDATE
+		// Fork: no certificate website links in this build
+		if (iType == 2)
+			Message = tr("The selected feature set is only available to project supporters.");
+		else
+			Message = tr("The selected feature set is only available to project supporters. Processes started in a box with this feature set enabled without a supporter certificate will be terminated after 5 minutes.");
+#else
 		if(iType == 2)
 			Message = tr("The selected feature set is only available to project supporters.<br />"
 				"<a href=\"https://sandboxie-plus.com/go.php?to=sbie-get-cert\">Become a project supporter</a>, and receive a <a href=\"https://sandboxie-plus.com/go.php?to=sbie-cert\">supporter certificate</a>");
 		else
 			Message = tr("The selected feature set is only available to project supporters. Processes started in a box with this feature set enabled without a supporter certificate will be terminated after 5 minutes.<br />"
 				"<a href=\"https://sandboxie-plus.com/go.php?to=sbie-get-cert\">Become a project supporter</a>, and receive a <a href=\"https://sandboxie-plus.com/go.php?to=sbie-cert\">supporter certificate</a>");
+#endif
 	}
 
 	QMessageBox msgBox(pWidget);

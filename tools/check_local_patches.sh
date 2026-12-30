@@ -227,6 +227,41 @@ else
     printf 'FAIL [Troubleshooting language files live inside sbie/]\n'
     failures=$((failures + 1))
 fi
+# Fork: offline documentation defaults to the built-in viewer and online fallbacks are off.
+test_pattern "$SandMan" 'CSandMan::DocumentationTarget CSandMan::ChooseDocumentationTarget\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE(?:(?!#else|DocumentationTarget::Online)[\s\S])*?return DocumentationTarget::Offline;' 'SandMan ChooseDocumentationTarget defaults to offline viewer'
+test_pattern "$SandMan" 'static bool OnlineDocumentationFallbackEnabled\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: the online fallback is disabled in this build\s*\r?\n\s*return false;\s*\r?\n#else\s*\r?\n\s*return theConf->GetBool\("Options/DocumentationOnlineFallback", true\);\s*\r?\n#endif\s*\r?\n\}' 'SandMan online documentation fallback disabled'
+test_pattern "$SandMan" 'if \(OnlineDocumentationFallbackEnabled\(\)\)\s*\r?\n\s*return openOnline\(\);' 'SandMan RouteDocumentation uses online fallback helper'
+test_pattern "$SandMan" 'if \(!OnlineDocumentationFallbackEnabled\(\)\) \{' 'SandMan HandleMessageDocumentation uses online fallback helper'
+# Fork: the Help menu hides entries that only open web pages.
+test_pattern "$SandMan" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: these entries only open web pages, which this build never does\s*\r?\n\s*m_pContribution->setVisible\(false\);\s*\r?\n\s*m_pManual->setVisible\(false\);\s*\r?\n\s*m_pForum->setVisible\(false\);' 'SandMan Help menu hides online-only entries'
+test_pattern "$SandMan" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: the built-in viewer is available without certificate checks\s*\r?\n\s*GetDocumentationWindow\(\)->ShowDocumentation\(\);' 'SandMan offline documentation menu always opens built-in viewer'
+test_pattern "$SandMan" '#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*ToolBarAction\{ "", nullptr \},[^\r\n]*\r?\n\s*ToolBarAction\{ "Contribute", m_pContribution \}\s*\r?\n#endif' 'SandMan toolbar items drop Contribute entry'
+test_pattern "$SandMan" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: these entries only open web pages, which this build never does[\s\S]*?m_pUpdate = nullptr;' 'SandMan Help menu drops unavailable update entry'
+test_pattern "$SandMan" '#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*ToolBarAction\{ "CheckForUpdates", m_pUpdate \},\s*\r?\n#endif' 'SandMan toolbar items drop unavailable update entry'
+# Fork: supporter certificate notice boxes no longer embed website links.
+test_pattern "$SandMan" 'exclusively available to project supporters\."\)\.arg\(BoxDisplayName\);\s*\r?\n#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*Message\.append\(' 'SandMan cert notice 6008 links guarded'
+test_pattern "$SandMan" 'require an <b>advanced</b> supporter certificate\."\)\.arg\(BoxDisplayName\);\s*\r?\n#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*if\(g_CertInfo\.active\)' 'SandMan cert notice 6009 links guarded'
+test_pattern "$SandMan" 'these presets will be ignored\."\)\.arg\(BoxDisplayName\);\s*\r?\n#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*Message\.append\(' 'SandMan cert notice 6004 links guarded'
+# Fork: remaining documentation/certificate QMessageBoxes contain no web links.
+test_pattern "$SandMan" 'void CSandMan::ShowDocumentationInfo\(QWidget\* pParent, bool bOfferOnline\)\s*\r?\n\{\s*\r?\n#ifdef NO_INSTALLER_UPDATE[\s\S]*?QMessageBox::information\(pParent \? pParent : this, "Sandboxie-Plus",\s*\r?\n\s*tr\("The built-in documentation viewer is unavailable\."\)\);' 'SandMan ShowDocumentationInfo drops online offer and links'
+test_pattern "$SandMan" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*QString AboutText = tr\([\s\S]*?"Visit sandboxie-plus\.com for more information\.<br />"[\s\S]*?"Icons from icons8\.com"' 'SandMan About text drops external links'
+test_pattern "$SbieSupport" 'Message = tr\("The selected feature requires an <b>advanced</b> supporter certificate\."\);\s*\r?\n#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*if \(iType == 2 && CERT_IS_TYPE\(g_CertInfo, eCertPatreon\)\)\s*\r?\n\s*Message\.append\(tr\("<br />you need to be on the Great Patreon level or higher to unlock this feature\."\)\);\s*\r?\n#else' 'SbieSupport advanced certificate notice drops links'
+test_pattern "$SbieSupport" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: no certificate website links in this build\s*\r?\n\s*if \(iType == 2\)\s*\r?\n\s*Message = tr\("The selected feature set is only available to project supporters\."\);' 'SbieSupport feature set notice drops links'
+# Fork: the settings page offers only the built-in documentation viewer and hides dead online controls.
+test_pattern "$Settings" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: there is no online documentation mode; keep only the built-in viewer and the ask prompt\.\s*\r?\n\s*ui\.cmbDocumentationMode->clear\(\);\s*\r?\n\s*ui\.cmbDocumentationMode->addItem\(tr\("Built-in documentation browser"\), 0\);\s*\r?\n\s*ui\.cmbDocumentationMode->addItem\(tr\("Ask every time"\), 2\);\s*\r?\n\s*ui\.lblDocumentationOnlineSource->setVisible\(false\);\s*\r?\n\s*ui\.cmbDocumentationOnlineSource->setVisible\(false\);\s*\r?\n\s*ui\.chkDocumentationFallback->setVisible\(false\);\s*\r?\n#endif' 'SettingsWindow fork documentation options drop online controls'
+test_pattern "$Settings" 'const int documentationMode = theConf->GetInt\("Options/DocumentationMode", 0\) == 2 \? 2 : 0;\s*\r?\n\s*ui\.cmbDocumentationMode->setCurrentIndex\(qMax\(0, ui\.cmbDocumentationMode->findData\(documentationMode\)\)\);' 'SettingsWindow fork documentation mode load maps legacy modes'
+test_pattern "$Settings" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*theConf->SetValue\("Options/DocumentationMode", ui\.cmbDocumentationMode->currentData\(\)\.toInt\(\)\);\s*\r?\n#else' 'SettingsWindow fork documentation mode save uses item data'
+# Fork: the documentation window hides its online-only actions.
+DocWin='SandboxiePlus/SandMan/Windows/DocumentationWindow.cpp'
+test_pattern "$DocWin" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: online documentation is never opened in this build\s*\r?\n\s*m_OpenOnline->setVisible\(false\);\s*\r?\n#endif\s*\r?\n\s*m_CopyOnlineLink' 'DocumentationWindow toolbar Open Online hidden'
+test_pattern "$DocWin" 'm_MissingImages->setEnabled\(false\);' 'DocumentationWindow missing-images online action disabled'
+test_pattern "$DocWin" '#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: the indicator only opens the article online, which this build never does\s*\r?\n\s*m_Indicator->setVisible\(true\);\s*\r?\n#endif' 'DocumentationWindow missing-images indicator hidden'
+test_pattern "$DocWin" '#ifndef NO_INSTALLER_UPDATE\s*\r?\n\s*choice\(navigation, "Online", m_OpenOnline->text\(\), \{ m_OpenOnline \}\);\s*\r?\n#endif' 'DocumentationWindow navigation chooser skips Online'
+test_pattern "$DocWin" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: online documentation is never opened in this build\s*\r?\n\s*openOnline->setVisible\(false\);\s*\r?\n#else\s*\r?\n\s*openOnline->setEnabled\(!online\.isEmpty\(\)\);\s*\r?\n#endif\s*\r?\n\s*menu->addAction\(tr\("Copy Online URL"' 'DocumentationWindow page menu Open Online hidden'
+test_pattern "$DocWin" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: online documentation is never opened in this build\s*\r?\n\s*openOnline->setVisible\(false\);\s*\r?\n#else\s*\r?\n\s*openOnline->setEnabled\(!online\.isEmpty\(\)\);\s*\r?\n#endif\s*\r?\n\s*\} else \{' 'DocumentationWindow link menu Open Online hidden'
+test_pattern "$DocWin" '// Fork: external links are never opened in this build\s*\r?\n\s*openInBrowser->setVisible\(false\);' 'DocumentationWindow link menu Open in Browser hidden'
+# Fork: GetIssueDir() ends with a slash, so GetScript must not insert another one.
+test_pattern 'SandboxiePlus/SandMan/Engine/ScriptManager.cpp' 'return ReadFileAsString\(Root \+ Path\);' 'ScriptManager GetScript joins issue dir without double slash'
 printf '\n'
 if [ "$failures" -gt 0 ]; then
     printf 'BYPASS SELF-CHECK FAILED: %s of %s checks failed.\n' "$failures" "$checks"

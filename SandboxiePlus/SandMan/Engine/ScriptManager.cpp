@@ -49,7 +49,7 @@ QString CScriptManager::GetScript(const QString& Name)
 
 	foreach(const QString &Path, ListDir(Root, QStringList() << "*.js")) {
 		if (Path.right(Name.length() + 3) == Name + ".js") {
-			return ReadFileAsString(Root + "/" + Path);
+			return ReadFileAsString(Root + Path);
 		}
 	}
 	return QString();

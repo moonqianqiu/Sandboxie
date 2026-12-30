@@ -257,6 +257,15 @@ CSettingsWindow::CSettingsWindow(QWidget* parent)
 	ui.tabsGeneral->setTabIcon(1, CSandMan::GetIcon("Notification"));
 	ui.tabsGeneral->setTabIcon(2, CSandMan::GetIcon("ChatBot"));
 	ui.tabsGeneral->setTabIcon(ui.tabsGeneral->indexOf(ui.tabDocumentation), CSandMan::GetIcon("Help"));
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: there is no online documentation mode; keep only the built-in viewer and the ask prompt.
+	ui.cmbDocumentationMode->clear();
+	ui.cmbDocumentationMode->addItem(tr("Built-in documentation browser"), 0);
+	ui.cmbDocumentationMode->addItem(tr("Ask every time"), 2);
+	ui.lblDocumentationOnlineSource->setVisible(false);
+	ui.cmbDocumentationOnlineSource->setVisible(false);
+	ui.chkDocumentationFallback->setVisible(false);
+#endif
 
 	ui.tabsShell->setCurrentIndex(0);
 	ui.tabsShell->setTabIcon(0, CSandMan::GetIcon("Windows"));
@@ -1706,8 +1715,13 @@ void CSettingsWindow::LoadSettings()
 	ui.chkSandboxUrls->setCheckState(CSettingsWindow__Int2Chk(theConf->GetInt("Options/OpenUrlsSandboxed", 2)));
 	const int onlineSource = theConf->GetInt("Options/DocumentationOnlineSource", 0);
 	ui.cmbDocumentationOnlineSource->setCurrentIndex(onlineSource == 1 || onlineSource == 2 ? onlineSource : 0);
+#ifdef NO_INSTALLER_UPDATE
+	const int documentationMode = theConf->GetInt("Options/DocumentationMode", 0) == 2 ? 2 : 0;
+	ui.cmbDocumentationMode->setCurrentIndex(qMax(0, ui.cmbDocumentationMode->findData(documentationMode)));
+#else
 	const int documentationMode = theConf->GetInt("Options/DocumentationMode", 0);
 	ui.cmbDocumentationMode->setCurrentIndex(documentationMode == 1 || documentationMode == 2 ? documentationMode : 0);
+#endif
 	ui.chkDocumentationFallback->setEnabled(ui.cmbDocumentationMode->currentIndex() > 0);
 	ui.chkDocumentationFallback->setChecked(theConf->GetBool("Options/DocumentationOnlineFallback", true));
 	ui.cmbDocumentationSource->setCurrentIndex(theGUI->GetDocumentationSource());
@@ -2350,7 +2364,11 @@ void CSettingsWindow::SaveSettings()
 
 	theConf->SetValue("Options/OpenUrlsSandboxed", CSettingsWindow__Chk2Int(ui.chkSandboxUrls->checkState()));
 	theConf->SetValue("Options/DocumentationOnlineSource", ui.cmbDocumentationOnlineSource->currentIndex());
+#ifdef NO_INSTALLER_UPDATE
+	theConf->SetValue("Options/DocumentationMode", ui.cmbDocumentationMode->currentData().toInt());
+#else
 	theConf->SetValue("Options/DocumentationMode", ui.cmbDocumentationMode->currentIndex());
+#endif
 	theConf->SetValue("Options/DocumentationOnlineFallback", ui.chkDocumentationFallback->isChecked());
 	theGUI->SetDocumentationSource(ui.cmbDocumentationSource->currentIndex());
 	const QString documentationLanguage = ui.cmbDocumentationLanguage->count()

@@ -1100,17 +1100,30 @@ void CSandMan::CreateHelpMenu(bool bAdvanced)
 		m_pMcpHelp->setToolTip(tr("Set up an AI agent to look at a sandbox with you - which "
 			"clients are supported, and the exact configuration each one needs."));
 		m_pMenuHelp->addAction(CSandMan::GetIcon("Help"), tr("Offline Documentation"), this, [this]() {
+#ifdef NO_INSTALLER_UPDATE
+			// Fork: the built-in viewer is available without certificate checks
+			GetDocumentationWindow()->ShowDocumentation();
+#else
 			// The built-in viewer is a premium feature; without an active certificate
 			// explain that free users use the online documentation and offer to open it.
 			if (g_CertInfo.active)
 				GetDocumentationWindow()->ShowDocumentation();
 			else
 				ShowDocumentationInfo(this, true);
+#endif
 		});
 		m_pManual = m_pMenuHelp->addAction(CSandMan::GetIcon("Help"), tr("Online Documentation"), this, SLOT(OnHelp()));
 		m_pForum = m_pMenuHelp->addAction(CSandMan::GetIcon("Forum"), tr("Visit Support Forum"), this, SLOT(OnHelp()));
+#ifdef NO_INSTALLER_UPDATE
+		// Fork: these entries only open web pages, which this build never does
+		m_pContribution->setVisible(false);
+		m_pManual->setVisible(false);
+		m_pForum->setVisible(false);
+		m_pUpdate = nullptr;
+#else
 		m_pMenuHelp->addSeparator();
 		m_pUpdate = m_pMenuHelp->addAction(CSandMan::GetIcon("Update"), tr("Check for Updates"), this, SLOT(CheckForUpdates()));
+#endif
 		m_pMenuHelp->addSeparator();
 		m_pAboutQt = m_pMenuHelp->addAction(tr("About the Qt Framework"), this, SLOT(OnAbout()));
 		m_pAbout = m_pMenuHelp->addAction(CSandMan::GetIcon("IconFull", 2), tr("About Sandboxie-Plus"), this, SLOT(OnAbout()));
@@ -1559,15 +1572,19 @@ QList<ToolBarAction> CSandMan::GetAvailableToolBarActions()
 			ToolBarAction{ "", nullptr },        // separator
 			ToolBarAction{ "McpServer", m_pMcpServer, tr("AI Agent") },  //tr: Name of the button in the toolbar for the AI agent actions
 			ToolBarAction{ "Troubleshooting", m_pBoxAssistant },
+#ifndef NO_INSTALLER_UPDATE
 			ToolBarAction{ "CheckForUpdates", m_pUpdate },
+#endif
 			ToolBarAction{ "About", m_pAbout },
 			ToolBarAction{ "", nullptr },        // separator
 			ToolBarAction{ "MainDesk", m_pDefaultDesktop },
 			ToolBarAction{ "", nullptr },        // separator
 			ToolBarAction{ "RestartAsAdmin", m_pRestart },
 			ToolBarAction{ "Exit", m_pExit },
+#ifndef NO_INSTALLER_UPDATE
 			ToolBarAction{ "", nullptr },        // separator
 			ToolBarAction{ "Contribute", m_pContribution }
+#endif
 	};
 }
 
@@ -4965,15 +4982,19 @@ void CSandMan::OnLogSbieMessage(quint32 MsgCode, const QStringList& MsgData, qui
 		if ((MsgCode & 0xFFFF) == 6008)
 		{
 			Message = tr("The box %1 is configured to use features exclusively available to project supporters.").arg(BoxDisplayName);
+#ifndef NO_INSTALLER_UPDATE
 			Message.append(tr("<br /><a href=\"https://sandboxie-plus.com/go.php?to=sbie-get-cert\">Become a project supporter</a>, and receive a <a href=\"https://sandboxie-plus.com/go.php?to=sbie-cert\">supporter certificate</a>"));
+#endif
 		}
 		else if ((MsgCode & 0xFFFF) == 6009)
 		{
 			Message = tr("The box %1 is configured to use features which require an <b>advanced</b> supporter certificate.").arg(BoxDisplayName);
+#ifndef NO_INSTALLER_UPDATE
 			if(g_CertInfo.active)
 				Message.append(tr("<br /><a href=\"https://sandboxie-plus.com/go.php?to=sbie-upgrade-cert\">Upgrade your Certificate</a> to unlock advanced features."));
 			else
 				Message.append(tr("<br /><a href=\"https://sandboxie-plus.com/go.php?to=sbie-get-cert\">Become a project supporter</a>, and receive a <a href=\"https://sandboxie-plus.com/go.php?to=sbie-cert\">supporter certificate</a>"));
+#endif
 		}
 		else
 		{
@@ -4985,7 +5006,9 @@ void CSandMan::OnLogSbieMessage(quint32 MsgCode, const QStringList& MsgData, qui
 					Message = tr("The program %1 started in box %2 will be terminated in 5 minutes because the box was configured to use features exclusively available to project supporters.").arg(MsgData[2]).arg(BoxDisplayName);
 				else
 					Message = tr("The box %1 is configured to use features exclusively available to project supporters, these presets will be ignored.").arg(BoxDisplayName);
+#ifndef NO_INSTALLER_UPDATE
 				Message.append(tr("<br /><a href=\"https://sandboxie-plus.com/go.php?to=sbie-get-cert\">Become a project supporter</a>, and receive a <a href=\"https://sandboxie-plus.com/go.php?to=sbie-cert\">supporter certificate</a>"));
+#endif
 
 				//bCertWarning = false;
 			}
@@ -6369,6 +6392,12 @@ void CSandMan::OpenOnlineDocumentation(const QString& path, const QString& fragm
 
 void CSandMan::ShowDocumentationInfo(QWidget* pParent, bool bOfferOnline)
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: there is no online documentation to offer and the certificate never gates the viewer
+	Q_UNUSED(bOfferOnline);
+	QMessageBox::information(pParent ? pParent : this, "Sandboxie-Plus",
+		tr("The built-in documentation viewer is unavailable."));
+#else
 	QMessageBox msgBox(pParent ? pParent : this);
 	msgBox.setTextFormat(Qt::RichText);
 	msgBox.setIcon(QMessageBox::Information);
@@ -6386,6 +6415,7 @@ void CSandMan::ShowDocumentationInfo(QWidget* pParent, bool bOfferOnline)
 		msgBox.setStandardButtons(QMessageBox::Ok);
 		msgBox.exec();
 	}
+#endif
 }
 
 bool CSandMan::DocumentationName(const QUrl& url, QString& name)
@@ -6430,6 +6460,16 @@ bool CSandMan::DocumentationName(const QUrl& url, QString& name)
 	return true;
 }
 
+static bool OnlineDocumentationFallbackEnabled()
+{
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: the online fallback is disabled in this build
+	return false;
+#else
+	return theConf->GetBool("Options/DocumentationOnlineFallback", true);
+#endif
+}
+
 bool CSandMan::RouteDocumentation(const QUrl& url)
 {
 	QString name;
@@ -6468,7 +6508,7 @@ bool CSandMan::RouteDocumentation(const QUrl& url)
 	}
 	if (!path.isEmpty() && GetDocumentationWindow()->ShowPage(path, url.fragment()))
 		return true;
-	if (theConf->GetBool("Options/DocumentationOnlineFallback", true))
+	if (OnlineDocumentationFallbackEnabled())
 		return openOnline();
 	QMessageBox::information(QApplication::activeWindow(), tr("Documentation"),
 		tr("This documentation is not available offline."));
@@ -6477,6 +6517,22 @@ bool CSandMan::RouteDocumentation(const QUrl& url)
 
 CSandMan::DocumentationTarget CSandMan::ChooseDocumentationTarget()
 {
+#ifdef NO_INSTALLER_UPDATE
+	// Fork: online documentation is disabled in this build, so the
+	// "Online documentation" mode (the default, 0) must open the built-in
+	// offline viewer instead of silently doing nothing. "Ask every time" (2)
+	// still asks, but only offers the built-in browser.
+	const int mode = theConf->GetInt("Options/DocumentationMode", 0);
+	if (mode == 2) {
+		QMessageBox box(QMessageBox::Question, tr("Documentation"), tr("Where do you want to open this documentation?"),
+			QMessageBox::Cancel, QApplication::activeWindow());
+		QPushButton* offline = box.addButton(tr("Built-in Browser"), QMessageBox::AcceptRole);
+		box.exec();
+		if (box.clickedButton() != offline)
+			return DocumentationTarget::Cancel;
+	}
+	return DocumentationTarget::Offline;
+#else
 	// The built-in viewer is a premium feature; without an active certificate
 	// documentation always opens online (forced to the website by UseDocumentationWebsite).
 	if (!g_CertInfo.active)
@@ -6495,6 +6551,7 @@ CSandMan::DocumentationTarget CSandMan::ChooseDocumentationTarget()
 	} else if (mode != 1)
 		return DocumentationTarget::Online;
 	return DocumentationTarget::Offline;
+#endif
 }
 
 CSandMan::DocumentationSource CSandMan::GetDocumentationSource() const
@@ -6615,7 +6672,7 @@ bool CSandMan::HandleMessageDocumentation(quint32 code)
 		const QString path = docs->ResolvePage(topic);
 		if (!path.isEmpty() && GetDocumentationWindow()->ShowPage(path, QString()))
 			return true;
-		if (!theConf->GetBool("Options/DocumentationOnlineFallback", true)) {
+		if (!OnlineDocumentationFallbackEnabled()) {
 			if (docs->IsOpen() && GetDocumentationWindow()->ShowMessageIndex(topic))
 				return true;
 			QMessageBox::information(QApplication::activeWindow(), tr("Documentation"),
@@ -6970,6 +7027,38 @@ void CSandMan::OnAbout()
 
 		QString SbiePath = theAPI->GetSbiePath();
 
+#ifdef NO_INSTALLER_UPDATE
+		QString AboutText = tr(
+#ifdef _WIN32
+			"Sandboxie-Plus is an open source continuation of Sandboxie.<br />"
+			"Visit sandboxie-plus.com for more information.<br />"
+			"<br />"
+			"%2<br />"
+			"<br />"
+			"Features: %3<br />"
+			"<br />"
+			"Installation: %1<br />"
+			"SbieDrv.sys: %4<br /> SbieSvc.exe: %5<br /> SbieDll.dll: %6<br />"
+			"<br />"
+			"Icons from icons8.com"
+#else
+			"Sandboxie-Plus is an open source continuation of Sandboxie.<br />"
+			"Visit sandboxie-plus.com for more information.<br />"
+			"<br />"
+			"%2<br />"
+			"<br />"
+			"Installation: %1<br />"
+			"<br />"
+			"Icons from icons8.com"
+#endif
+		).arg(SbiePath).arg(CertInfo)
+#ifdef _WIN32
+		.arg(theAPI->GetFeatureStr())
+		.arg(GetProductVersion(SbiePath + "\\SbieDrv.sys")).arg(GetProductVersion(SbiePath + "\\SbieSvc.exe")).arg(GetProductVersion(SbiePath + "\\SbieDll.dll"));
+#else
+		;
+#endif
+#else
 #ifndef _WIN32
 		// No driver, service or dll of Sandboxie here, nor its feature flags
 		QString AboutText = tr(
@@ -6997,6 +7086,7 @@ void CSandMan::OnAbout()
 			"Icons from <a href=\"https://icons8.com\">icons8.com</a>"
 		).arg(SbiePath).arg(CertInfo).arg(theAPI->GetFeatureStr())
 		.arg(GetProductVersion(SbiePath + "\\SbieDrv.sys")).arg(GetProductVersion(SbiePath + "\\SbieSvc.exe")).arg(GetProductVersion(SbiePath + "\\SbieDll.dll"));
+#endif
 #endif
 
 		QMessageBox *msgBox = new QMessageBox(this);
