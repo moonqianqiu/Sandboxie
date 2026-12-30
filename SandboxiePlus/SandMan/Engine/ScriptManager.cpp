@@ -212,6 +212,9 @@ QString CScriptManager::GetIssueDir(C7zFileEngineHandler& IssueFS, QDateTime* pD
             if(pDate) *pDate = Installed.lastModified();
         }
     }
+    // Fork: copy_build.cmd packs Troubleshooting\* so the archive root holds sbie/ instead of its contents
+    if (!QFile::exists(IssueDir + "layout.json") && QFile::exists(IssueDir + "sbie/layout.json"))
+        IssueDir += "sbie/";
     return IssueDir;
 }
 

@@ -216,6 +216,17 @@ test_pattern "$Util" 'Process_GetProcessName\(Driver_Pool, \(ULONG_PTR\)PsGetCur
 # 76-77: compatibility template online update link is hidden in this build.
 test_pattern "$Settings" '#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: compatibility templates are shipped with the build[^\r\n]*\r?\n\s*ui\.lblUpdateTemplates->setVisible\(false\);' 'SettingsWindow template update link hidden'
 test_pattern "$Settings" 'void CSettingsWindow::UpdateCompatStatus\(\)\s*\{[^{}]*#ifdef NO_INSTALLER_UPDATE\s*\r?\n\s*// Fork: never show the online template update link\s*\r?\n\s*ui\.lblUpdateTemplates->setVisible\(false\);' 'SettingsWindow UpdateCompatStatus keeps template link hidden'
+# Fork: troubleshooting.7z packs Troubleshooting\* so the archive root is sbie/;
+# ScriptManager falls back to sbie/, and the two stray language files live inside sbie/.
+test_pattern 'SandboxiePlus/SandMan/Engine/ScriptManager.cpp' 'if \(!QFile::exists\(IssueDir \+ "layout\.json"\) && QFile::exists\(IssueDir \+ "sbie/layout\.json"\)\)\s*\r?\n\s*IssueDir \+= "sbie/";' 'ScriptManager troubleshooting.7z sbie/ fallback'
+checks=$((checks + 1))
+if [ -f "$RepoRoot/SandboxiePlus/SandMan/Troubleshooting/sbie/lang_ar.json" ] && [ -f "$RepoRoot/SandboxiePlus/SandMan/Troubleshooting/sbie/lang_fa.json" ] \
+   && [ ! -f "$RepoRoot/SandboxiePlus/SandMan/Troubleshooting/lang_ar.json" ] && [ ! -f "$RepoRoot/SandboxiePlus/SandMan/Troubleshooting/lang_fa.json" ]; then
+    printf 'OK   [Troubleshooting language files live inside sbie/]\n'
+else
+    printf 'FAIL [Troubleshooting language files live inside sbie/]\n'
+    failures=$((failures + 1))
+fi
 printf '\n'
 if [ "$failures" -gt 0 ]; then
     printf 'BYPASS SELF-CHECK FAILED: %s of %s checks failed.\n' "$failures" "$checks"
