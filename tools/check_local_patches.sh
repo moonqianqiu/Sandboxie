@@ -50,7 +50,9 @@ test_no_pattern() {
 
 Verify='Sandboxie/core/drv/verify.c'
 Util='Sandboxie/core/drv/util.c'
-Updater='SandboxiePlus/SandMan/OnlineUpdater.cpp'
+Updater='SandboxiePlus/Support/OnlineUpdater.cpp'
+SupportCert='SandboxiePlus/Support/SupportCert.cpp'
+SbieSupport='SandboxiePlus/SandMan/SbieSupport.cpp'
 SandMan='SandboxiePlus/SandMan/SandMan.cpp'
 Iss='Installer/Sandboxie-Plus.iss'
 Nsi='Sandboxie/install/SandboxieVS.nsi'
@@ -99,8 +101,8 @@ fi
 test_pattern 'SandboxiePlus/SandMan/CMakeLists.txt' 'target_compile_definitions\(SandMan PRIVATE LICENSE_FREE NO_INSTALLER_UPDATE\)' 'SandMan CMakeLists LICENSE_FREE + NO_INSTALLER_UPDATE defined'
 test_pattern '.github/workflows/ci-x.yml' 'SandboxiePlus\\cmake_plus\.cmd x64 build_qt6' 'CI Build compiles SandMan through cmake_plus.cmd'
 # 18-22: NO_INSTALLER_UPDATE must guard every network/update entry point.
-test_pattern "$Updater" 'SB_PROGRESS COnlineUpdater::GetUpdates\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater GetUpdates disabled'
-test_pattern "$Updater" 'SB_PROGRESS COnlineUpdater::GetSupportCert\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater GetSupportCert disabled'
+test_pattern "$Updater" 'CUpdaterProgressPtr COnlineUpdater::GetUpdates\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater GetUpdates disabled'
+test_pattern "$Updater" 'CUpdaterProgressPtr COnlineUpdater::GetSupportCert\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater GetSupportCert disabled'
 test_pattern "$Updater" 'bool COnlineUpdater::DownloadUpdate\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater DownloadUpdate disabled'
 test_pattern "$Updater" 'bool COnlineUpdater::RunInstaller\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater RunInstaller disabled'
 test_pattern "$Updater" 'void COnlineUpdater::Process\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater Process scheduling disabled'
@@ -110,18 +112,21 @@ test_no_pattern "$SandMan" 'g_CertInfo\.active\s*=\s*true;\s*g_CertInfo\.expired
 test_pattern "$Updater" 'void COnlineUpdater::CheckForUpdates\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater CheckForUpdates disabled'
 test_pattern "$Updater" 'bool COnlineUpdater::ApplyUpdate\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater ApplyUpdate disabled'
 test_pattern "$Updater" 'bool COnlineUpdater::DownloadInstaller\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater DownloadInstaller disabled'
-test_pattern "$Updater" 'void COnlineUpdater::UpdateTemplates\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater UpdateTemplates disabled'
+test_pattern "$SbieSupport" 'void CSbieUpdater::UpdateTemplates\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SbieSupport UpdateTemplates disabled'
 test_pattern "$Updater" 'bool COnlineUpdater::IsLockRequired\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater IsLockRequired disabled'
-test_pattern "$Updater" 'SB_RESULT\(int\) COnlineUpdater::RunUpdater\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater RunUpdater disabled'
+test_pattern "$Updater" 'bool COnlineUpdater::RunUpdater\([^}]*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater RunUpdater disabled'
 # 30-31: driver keeps its hardcoded eternal certificate.
 test_pattern "$Verify" 'Verify_CertInfo\.type\s*=\s*eCertEternal' 'verify.c KphValidateCertificate hardcodes eternal cert'
 test_pattern "$Verify" 'NTSTATUS KphVerifyCurrentProcess\(\)\s*\{\s*return STATUS_SUCCESS;' 'verify.c KphVerifyCurrentProcess stubbed'
-# 32-34: SandMan / SettingsWindow must not reach the updater or refresh certs.
-test_pattern "$SandMan" 'void CSandMan::CheckForUpdates\(bool bManual\)\s*\{?\s*\r?\n\{?\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan CheckForUpdates disabled'
+# 32-34: SandMan / SupportCert must not reach the updater or refresh certs.
+test_pattern "$SandMan" 'void CSandMan::CheckForUpdates\(bool bManual\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan CheckForUpdates disabled'
 test_pattern "$SandMan" 'if \(scheme == "sbie"\) \{\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan sbie:// scheme disabled'
-test_pattern 'SandboxiePlus/SandMan/Windows/SettingsWindow.cpp' 'bool CSettingsWindow::CertRefreshRequired\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SettingsWindow CertRefreshRequired disabled'
+test_pattern "$SupportCert" 'bool CSupportCert::CertRefreshRequired\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SupportCert CertRefreshRequired disabled'
+test_pattern "$SupportCert" 'bool CSupportCert::TryRefreshCert\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SupportCert TryRefreshCert disabled'
+test_pattern "$SupportCert" 'void CSupportCert::StartEval\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SupportCert StartEval disabled'
+test_pattern "$SupportCert" 'quint32 CSupportCert::ReloadCert\([^{]*\{\s*quint32 Status = m_pInstance->VerifyCertificate\(\);\s*#ifdef NO_INSTALLER_UPDATE' 'SupportCert ReloadCert warnings disabled'
 # 35: no dead references to the removed COnlineUpdater::UpdateCert.
-test_no_pattern 'SandboxiePlus/SandMan/Windows/SupportDialog.cpp' 'm_pUpdater->UpdateCert' 'SupportDialog no UpdateCert references'
+test_no_pattern "$SbieSupport" 'm_pUpdater->UpdateCert' 'SbieSupport no UpdateCert references'
 # 36-41: Classic UI must not contact the update/certificate servers.
 test_pattern "$ClassicUpdater" 'bool CUpdater::CheckUpdates\([^{]*\{[^}]*online update checks disabled[^}]*return false;' 'Classic Updater CheckUpdates disabled'
 test_pattern "$ClassicUpdater" '//CreateThread\(NULL, 0, UpdaterServiceThread' 'Classic Updater thread spawn commented'
@@ -146,7 +151,7 @@ else
 fi
 
 # 76: the generic file download entry point stays disabled.
-test_pattern "$Updater" 'SB_PROGRESS COnlineUpdater::DownloadFile\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater DownloadFile disabled'
+test_pattern "$Updater" 'CUpdaterProgressPtr COnlineUpdater::DownloadFile\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'OnlineUpdater DownloadFile disabled'
 # 48-50: issue report upload entry points must stay disabled.
 BoxReport='SandboxiePlus/SandMan/Boxes/BoxReport.cpp'
 test_pattern "$BoxReport" 'QNetworkReply\* CBoxReport::SubmitReport\(const QString& BoxName\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'BoxReport SubmitReport(BoxName) disabled'
@@ -154,6 +159,13 @@ test_pattern "$BoxReport" 'QNetworkReply\* CBoxReport::SubmitReport\(const QStri
 test_pattern "$BoxReport" 'bool CBoxReport::Submit\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'BoxReport Submit disabled'
 # 51-56: SandMan must not open external links or prompt for report uploads.
 test_pattern "$SandMan" 'void CSandMan::OpenUrl\(QUrl url\)\s*\{[^}]*scheme == "http" \|\| scheme == "https"' 'SandMan OpenUrl blocks external links'
+test_pattern "$SandMan" 'void CSandMan::OpenOnlineDocumentation\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan OpenOnlineDocumentation disabled'
+test_pattern "$SandMan" 'void CSandMan::OpenBrowser\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan OpenBrowser disabled'
+test_pattern 'SandboxiePlus/SandMan/Windows/DocumentationWindow.cpp' '#ifndef NO_INSTALLER_UPDATE\s*QDesktopServices::openUrl\(link\);' 'DocumentationWindow external links blocked'
+test_pattern 'SandboxiePlus/Support/UpdaterPage.cpp' '#ifndef NO_INSTALLER_UPDATE\s*QDesktopServices::openUrl\(InfoUrl\);' 'UpdaterPage external update link disabled'
+test_pattern "$SupportCert" 'void CSupportCert::OpenUrl\(const QString& Url\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SupportCert OpenUrl blocked'
+test_pattern "$SbieSupport" 'void CSbieUpdater::Process\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SbieSupport Process scheduling disabled'
+test_no_pattern "$SandMan" 'else if \(g_Certificate\.isEmpty\(\)\)\s*\{\s*LabelText = theConf->GetString\("Updater/LabelMessage"\)' 'SandMan Patreon support label removed'
 test_no_pattern "$SandMan" 'if \(scheme == "addon"\) \{\s*m_AddonManager->TryInstallAddon' 'SandMan addon:// scheme install disabled'
 test_pattern "$SandMan" 'void CSandMan::OnHelp\(\)\s*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan OnHelp disabled'
 test_pattern "$SandMan" 'void CSandMan::NotifyDiagEvents\([^{]*\{\s*#ifdef NO_INSTALLER_UPDATE' 'SandMan NotifyDiagEvents disabled'

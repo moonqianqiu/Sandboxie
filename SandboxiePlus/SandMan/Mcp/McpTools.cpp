@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "McpTools.h"
-#include "McpDocs.h"
+#include "../Helpers/Documentation.h"
 #include "McpKnowledge.h"
 #include "../SandMan.h"
 // No supporter-certificate gating in this fork (see tools/check_local_patches.sh).
@@ -15,7 +15,7 @@
 namespace McpTools
 {
 
-static CMcpDocs* g_pDocs = NULL;
+static CDocumentation* g_pDocs = NULL;
 
 static CMcpKnowledge* g_pKnowledge = NULL;
 
@@ -24,7 +24,7 @@ void SetKnowledge(CMcpKnowledge* pKnowledge)
 	g_pKnowledge = pKnowledge;
 }
 
-void SetDocs(CMcpDocs* pDocs)
+void SetDocs(CDocumentation* pDocs)
 {
 	g_pDocs = pDocs;
 }

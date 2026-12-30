@@ -1224,6 +1224,8 @@ void COptionsWindow::ParseAndAddCopyRule(const QString& Value, ECopyAction Actio
 
 	pItem->setText(0, GetCopyActionStr(Action));
 	pItem->setData(0, Qt::UserRole, Template.isEmpty() ? (int)Action : -1);
+	if (!Template.isEmpty())
+		pItem->setData(0, CopyHelpActionRole, (int)Action);
 
 	QString Program;
 	QString Pattern;
@@ -1323,6 +1325,9 @@ void COptionsWindow::OnCopyItemDoubleClicked(QTreeWidgetItem* pItem, int Column)
 	pMode->addItem(tr("Copy newer"), (int)eCopyNewer);
 	pMode->setCurrentIndex(pMode->findData(pItem->data(0, Qt::UserRole)));
 	ui.treeCopy->setItemWidget(pItem, 0, pMode);
+	m_pControlHelp->BindCombo(pMode, [pMode](int row) {
+		return QStringList{ CopyHelpSetting(pMode->itemData(row).toInt()) };
+	});
 
 	QString Program = pItem->data(1, Qt::UserRole).toString();
 
@@ -1592,7 +1597,7 @@ void COptionsWindow::UpdateBoxSecurity()
 void COptionsWindow::OnSecurityMode()
 {
 	if (ui.chkSecurityMode->isChecked() || (ui.chkLockDown->isEnabled() && ui.chkLockDown->isChecked()) || (ui.chkRestrictDevices->isEnabled() && ui.chkRestrictDevices->isChecked()))
-		theGUI->CheckCertificate(this, 0);
+		CSbieCert::CheckCertificate(this, 0);
 
 	UpdateBoxSecurity();
 
@@ -1959,7 +1964,7 @@ void COptionsWindow::OnDiskChanged()
 {
 	if (sender() == ui.chkEncrypt) {
 		if (ui.chkEncrypt->isChecked())
-			theGUI->CheckCertificate(this, 1);
+			CSbieCert::CheckCertificate(this, 1);
 	}
 
 	if (ui.chkRamBox->isChecked()) {
